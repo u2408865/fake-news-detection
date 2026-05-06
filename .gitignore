@@ -1,0 +1,55 @@
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+build/
+dist/
+
+# ── Virtual environments ────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── Jupyter ─────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ── OS junk ─────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editors / IDEs ──────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Claude tooling ──────────────────────────────────────────────────────────
+.claude/
+
+# ── Legacy training checkpoint — do not upload ──────────────────────────────
+# (1.4 GB, only saved by the legacy main.ipynb, never loaded by anything)
+model0.pth
+
+# Note: roberta_fake_news.pth and models/bilstm.pth are tracked via Git LFS
+# (see .gitattributes). They DO get committed, just stored in LFS.
+
+# ── Datasets fetched by setup_data.py ───────────────────────────────────────
+# (regenerate locally with `python setup_data.py`)
+data/liar/
+data/gossipcop/
+
+# ── Local logs / cache ──────────────────────────────────────────────────────
+*.log
+.cache/
+nltk_data/
+
+# ── Poetry (only if you decide to drop the Poetry workflow) ─────────────────
+# Comment these out if you keep pyproject.toml + poetry.lock
+# poetry.lock
+# pyproject.toml

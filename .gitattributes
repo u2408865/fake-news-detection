@@ -1,0 +1,2 @@
+# Git LFS — track binary model weights as Large File Storage
+*.pth filter=lfs diff=lfs merge=lfs -text

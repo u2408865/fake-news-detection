@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fake News Detector</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273449;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --border: #334155;
+      --real: #22c55e;
+      --fake: #ef4444;
+      --good: #22c55e;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    h1 .emoji { margin-right: 8px; }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .status .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 0 transparent;
+    }
+    .status.ok .dot {
+      background: var(--good);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15);
+    }
+    .status.bad .dot { background: var(--bad); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    textarea {
+      width: 100%;
+      min-height: 200px;
+      max-height: 600px;
+      padding: 14px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color .15s ease;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: 0;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s ease, transform .05s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-weight: 500;
+      font-size: 13px;
+    }
+    button.secondary:hover:not(:disabled) {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .examples {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 20px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .result.show { display: block; }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .verdict {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .verdict.real { background: rgba(34, 197, 94, 0.15); color: var(--real); }
+    .verdict.fake { background: rgba(239, 68, 68, 0.15); color: var(--fake); }
+    .confidence {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width .3s ease;
+      border-radius: 999px;
+    }
+    .bar-fill.real { background: var(--real); }
+    .bar-fill.fake { background: var(--fake); }
+    .note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .error {
+      margin-top: 16px;
+      padding: 14px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 10px;
+      color: var(--fake);
+      font-size: 14px;
+      display: none;
+    }
+    .error.show { display: block; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 32px;
+      line-height: 1.6;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    .spinner {
+      display: none;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    button.loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 600px) {
+      .controls { flex-direction: column; align-items: stretch; }
+      .examples { margin-left: 0; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header>
+      <h1><span class="emoji">📰</span>Fake News Detector</h1>
+      <div id="status" class="status">
+        <span class="dot"></span>
+        <span id="status-text">checking…</span>
+      </div>
+    </header>
+
+    <div class="card">
+      <label for="text">News article or headline</label>
+      <textarea
+        id="text"
+        placeholder="Paste a news article, headline, or claim here…"></textarea>
+
+      <div class="controls">
+        <button id="analyse">
+          <span class="spinner"></span>
+          <span id="analyse-label">Analyse</span>
+        </button>
+        <span class="meta" id="char-count">0 characters</span>
+        <div class="examples">
+          <button class="secondary" data-example="real">Try real example</button>
+          <button class="secondary" data-example="fake">Try fake example</button>
+          <button class="secondary" id="clear">Clear</button>
+        </div>
+      </div>
+
+      <div id="result" class="result">
+        <div class="result-header">
+          <span id="verdict" class="verdict"></span>
+          <span id="confidence" class="confidence"></span>
+        </div>
+        <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+        <p class="note" id="result-note"></p>
+      </div>
+
+      <div id="error" class="error"></div>
+    </div>
+
+    <footer>
+      Powered by RoBERTa fine-tuned on the ISOT fake news dataset.<br>
+      CN6000 Dissertation Project &middot; <a href="/docs" target="_blank">API docs</a>
+    </footer>
+
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const status        = $("status");
+    const statusText    = $("status-text");
+    const textarea      = $("text");
+    const analyseBtn    = $("analyse");
+    const analyseLabel  = $("analyse-label");
+    const result        = $("result");
+    const verdictEl     = $("verdict");
+    const confEl        = $("confidence");
+    const barFill       = $("bar-fill");
+    const noteEl        = $("result-note");
+    const errEl         = $("error");
+    const charCount     = $("char-count");
+
+    // Six real-world examples drawn from January–May 2026 news (verified events
+    // on the "real" side; viral hoaxes debunked by Snopes/PolitiFact on the "fake"
+    // side). Each click cycles to the next example.
+    const EXAMPLES = {
+      real: [
+        // 1 — NASA Artemis II lunar flyby (April 2026)
+        "WASHINGTON (Reuters) - NASA's Artemis II mission launched on April 1 carried four astronauts on a 10-day flyby of the Moon, and on April 6 the crew set a new record for the furthest humans have travelled from Earth, reaching 252,756 miles as they looped around the lunar far side. The mission marks the first crewed lunar flight since Apollo 17 in 1972 and is intended as a precursor to Artemis III, which will attempt a crewed landing on the Moon's south pole.",
+        // 2 — India wins back-to-back T20 World Cup (March 2026)
+        "AHMEDABAD (Reuters) - India became the first team to win back-to-back ICC Men's T20 World Cup titles after beating New Zealand by 96 runs in the final at the Narendra Modi Stadium on Sunday. The victory also marked India's third T20 World Cup overall and the first time the host nation has lifted the trophy. Captain Suryakumar Yadav was named player of the tournament after scoring 312 runs across the campaign.",
+        // 3 — Progressive Bulgaria coalition wins majority (April 2026)
+        "SOFIA (Reuters) - The Progressive Bulgaria coalition, led by former president Rumen Radev, secured an outright parliamentary majority on Sunday after taking 44 percent of the vote in a snap election triggered by the collapse of the previous government. The result marks the first single-party majority in Bulgarian politics in over a decade and is widely seen as a mandate for a recalibration of the country's ties with both the European Union and Russia."
+      ],
+      fake: [
+        // 1 — Pope Leo XIV "3 a.m. urgent livestream" (debunked Snopes 2026)
+        "BREAKING! Pope Leo XIV went LIVE at 3 a.m. last night to deliver an URGENT MESSAGE he never wanted you to hear. In the shocking livestream, the Pope reveals he received a threatening message from a powerful politician trying to silence him. Vatican officials are scrambling to bury the footage but copies are still circulating online. Watch and SHARE before it gets DELETED forever — the truth they don't want out is finally being exposed!",
+        // 2 — Ellen DeGeneres "Epstein files cannibal" hoax (debunked PolitiFact Feb 2026)
+        "BOMBSHELL: The Epstein files have just EXPOSED Ellen DeGeneres as Hollywood's most prolific cannibal, according to a leaked whistleblower audio recording obtained exclusively by The People's Voice. The 12-minute confession details horrifying private dinners attended by A-list celebrities and powerful elites. Mainstream media WON'T cover this — they are protecting their own. Wake up and SHARE this before it disappears!",
+        // 3 — Netanyahu death hoax (PolitiFact's most-popular 2026 fact-check)
+        "BREAKING: Israeli Prime Minister Benjamin Netanyahu has DIED suddenly at his Jerusalem residence, according to multiple unconfirmed sources. The Israeli government is reportedly trying to keep the news under wraps to avoid global market panic, but insiders confirm he passed away in the early hours of this morning. World leaders are said to be in emergency talks. This is the story Big Media WON'T tell you — share now before it gets buried!"
+      ]
+    };
+    const exampleIdx = { real: 0, fake: 0 };
+
+    // --- Status pill ---------------------------------------------------------
+    async function checkStatus() {
+      try {
+        const r = await fetch("/health");
+        if (!r.ok) throw new Error("status " + r.status);
+        const data = await r.json();
+        status.classList.remove("bad");
+        status.classList.add("ok");
+        statusText.textContent = `API: ${data.status} · device: ${data.device}`;
+      } catch (e) {
+        status.classList.remove("ok");
+        status.classList.add("bad");
+        statusText.textContent = "API: offline";
+      }
+    }
+
+    // --- Character counter ---------------------------------------------------
+    function updateCount() {
+      charCount.textContent = `${textarea.value.length.toLocaleString()} characters`;
+    }
+    textarea.addEventListener("input", updateCount);
+
+    // --- Examples + clear ----------------------------------------------------
+    document.querySelectorAll("[data-example]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const kind = btn.dataset.example;
+        const arr  = EXAMPLES[kind];
+        textarea.value = arr[exampleIdx[kind] % arr.length];
+        exampleIdx[kind]++;
+        updateCount();
+        textarea.focus();
+      });
+    });
+    $("clear").addEventListener("click", () => {
+      textarea.value = "";
+      updateCount();
+      result.classList.remove("show");
+      errEl.classList.remove("show");
+      textarea.focus();
+    });
+
+    // --- Predict -------------------------------------------------------------
+    async function analyse() {
+      const text = textarea.value.trim();
+      errEl.classList.remove("show");
+      result.classList.remove("show");
+      if (!text) {
+        showError("Please enter some text to analyse.");
+        return;
+      }
+
+      analyseBtn.disabled = true;
+      analyseBtn.classList.add("loading");
+      analyseLabel.textContent = "Analysing…";
+
+      try {
+        const r = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        if (!r.ok) {
+          let msg = `HTTP ${r.status}`;
+          try { const j = await r.json(); msg = j.detail || msg; } catch (_) {}
+          throw new Error(msg);
+        }
+        const data = await r.json();
+        showResult(data);
+      } catch (e) {
+        showError(e.message || "Request failed.");
+      } finally {
+        analyseBtn.disabled = false;
+        analyseBtn.classList.remove("loading");
+        analyseLabel.textContent = "Analyse";
+      }
+    }
+    analyseBtn.addEventListener("click", analyse);
+    textarea.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") analyse();
+    });
+
+    function showResult({ label, confidence }) {
+      const pct = Math.round(confidence * 100);
+      verdictEl.className = "verdict " + label;
+      verdictEl.textContent = label === "real" ? "✓ Likely real" : "⚠ Likely fake";
+      confEl.textContent = `${pct}%`;
+      barFill.className = "bar-fill " + label;
+      barFill.style.width = pct + "%";
+      noteEl.textContent =
+        `Model is ${pct}% confident this is ${label}. ` +
+        `Prediction is from a RoBERTa model fine-tuned on ISOT (long-form news articles); ` +
+        `confidence on short claims or non-news content may be lower than reported.`;
+      result.classList.add("show");
+    }
+
+    function showError(msg) {
+      errEl.textContent = "Error: " + msg;
+      errEl.classList.add("show");
+    }
+
+    // Init
+    checkStatus();
+    updateCount();
+    setInterval(checkStatus, 30000);
+  </script>
+</body>
+</html>
